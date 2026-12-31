@@ -3,185 +3,68 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#fbfbf9" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>TASK.01 — Swiss To-Do</title>
+  <meta name="theme-color" content="#5f3df2" />
+  <title>Pathum To-Do</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="swiss.css" />
+  <link rel="stylesheet" href="theme.css" />
 </head>
 <body>
-  <div class="phone-frame">
-    <header class="masthead">
-      <div class="mast-top">
-        <span class="index-tag">TASK.01 / DAILY</span>
-        <span class="date-tag" id="todayDate">-- ---</span>
-      </div>
-      <div class="mast-title-row">
-        <h1 id="pageTitle">TUGAS</h1>
-        <span class="count-box" id="openCountBadge">0</span>
-      </div>
-    </header>
+  <div class="stage">
+    <div class="phone">
+      <!-- HEADER UNGU MELENGKUNG -->
+      <header class="hero">
+        <div class="hero-top">
+          <span id="clockText">09:41</span>
+          <span class="pill-mini" id="openBadge">0 left</span>
+        </div>
+        <p class="greet">Good morning</p>
+        <h1 class="user-name" id="userName">Herti</h1>
+        <p class="hero-sub" id="heroSub">TODAY TASK TO DO</p>
+      </header>
 
-    <!-- VIEW 1: TUGAS -->
-    <main class="view active" id="view-tasks">
-      <section class="stat-strip">
-        <div class="stat-cell">
-          <span class="stat-lbl">SELESAI</span>
-          <strong id="donePctText">0%</strong>
+      <!-- SHEET 1: DAFTAR TUGAS -->
+      <main class="sheet active" id="screen-list">
+        <button type="button" class="sheet-tab" id="goCreateBtn">CREATE TO DO LIST</button>
+
+        <div class="list-wrap" id="taskList"></div>
+
+        <div class="list-footer">
+          <button type="button" class="ghost-sm" id="exportCsvBtn">Export CSV</button>
+          <button type="button" class="ghost-sm" id="clearDoneBtn">Hapus Selesai</button>
         </div>
-        <div class="stat-cell">
-          <span class="stat-lbl">URGENT</span>
-          <strong id="urgentCountText" class="text-red">0</strong>
+      </main>
+
+      <!-- SHEET 2: CREATE TO DO LIST -->
+      <section class="sheet" id="screen-create">
+        <div class="create-top">
+          <h2>Create to do list</h2>
+          <button type="button" class="back-link" id="goListBtn">← Daftar</button>
         </div>
-        <div class="stat-cell">
-          <span class="stat-lbl">TERLEWAT</span>
-          <strong id="overdueCountText" class="text-blue">0</strong>
-        </div>
+
+        <form id="createForm">
+          <input type="hidden" id="editId" />
+
+          <div class="field-violet">
+            <input type="text" id="taskTitle" placeholder="Write task name" required />
+          </div>
+
+          <div class="field-gray">
+            <input type="text" id="taskSubject" placeholder="Add subject / jam (misal: 08:00 AM)" />
+          </div>
+
+          <div class="cal-head">
+            <span>Select Date</span>
+            <span class="cal-month" id="calMonthLabel"></span>
+          </div>
+          <div class="cal-grid" id="calendarGrid"></div>
+
+          <div class="icon-head">Select Icon</div>
+          <div class="icon-picker" id="iconPicker"></div>
+
+          <button type="submit" class="save-btn" id="saveTaskBtn">SAVE TASK</button>
+        </form>
       </section>
-
-      <div class="progress-rail">
-        <div class="progress-bar" id="progressBar"></div>
-      </div>
-
-      <div class="search-box">
-        <input type="search" id="searchInput" placeholder="Cari tugas atau catatan..." />
-      </div>
-
-      <div class="filter-tabs" role="tablist">
-        <button type="button" class="ftab active" data-filter="all">Semua</button>
-        <button type="button" class="ftab" data-filter="active">Aktif</button>
-        <button type="button" class="ftab" data-filter="urgent">Urgent</button>
-        <button type="button" class="ftab" data-filter="done">Selesai</button>
-      </div>
-
-      <div class="cat-strip" id="categoryStrip"></div>
-
-      <section class="task-list" id="taskList"></section>
-    </main>
-
-    <!-- VIEW 2: JADWAL & STATISTIK -->
-    <section class="view" id="view-schedule">
-      <div class="block-card">
-        <div class="block-head">
-          <span>DEADLINE TERDEKAT</span>
-          <span id="upcomingCount">0</span>
-        </div>
-        <div id="upcomingList" class="mini-list"></div>
-      </div>
-
-      <div class="block-card">
-        <div class="block-head">
-          <span>DISTRIBUSI KATEGORI</span>
-          <span>TOTAL</span>
-        </div>
-        <div id="categoryStats" class="stats-bars"></div>
-      </div>
-    </section>
-
-    <!-- VIEW 3: DATA -->
-    <section class="view" id="view-data">
-      <div class="block-card">
-        <div class="block-head">
-          <span>MANAJEMEN DATA</span>
-          <span>LOCAL</span>
-        </div>
-        <button type="button" class="action-row" id="exportCsvBtn">
-          <span>Export ke CSV (Excel / Sheets)</span>
-          <span>→</span>
-        </button>
-        <button type="button" class="action-row" id="backupJsonBtn">
-          <span>Download Backup JSON</span>
-          <span>→</span>
-        </button>
-        <button type="button" class="action-row" id="importJsonBtn">
-          <span>Restore dari Backup JSON</span>
-          <span>→</span>
-        </button>
-        <button type="button" class="action-row danger" id="clearDoneBtn">
-          <span>Hapus Semua Tugas Selesai</span>
-          <span>×</span>
-        </button>
-        <input type="file" id="importFileInput" accept="application/json,.json" hidden />
-      </div>
-
-      <div class="block-card">
-        <div class="block-head">
-          <span>CATATAN</span>
-          <span>INFO</span>
-        </div>
-        <p class="info-copy">
-          Semua tugas tersimpan lokal di perangkatmu. Pilih <strong>Tambahkan ke Layar Utama</strong> di browser HP supaya tampil penuh seperti aplikasi.
-        </p>
-      </div>
-    </section>
-  </div>
-
-  <!-- LEFT VERTICAL INDEX RAIL -->
-  <nav class="side-rail" aria-label="Navigasi utama">
-    <button type="button" class="nav-btn active" data-tab="tasks">
-      <span class="nav-num">01</span>
-      <span class="nav-label">TUGAS</span>
-    </button>
-    <button type="button" class="nav-btn" data-tab="schedule">
-      <span class="nav-num">02</span>
-      <span class="nav-label">JADWAL</span>
-    </button>
-    <button type="button" class="nav-btn" data-tab="data">
-      <span class="nav-num">03</span>
-      <span class="nav-label">DATA</span>
-    </button>
-  </nav>
-
-  <!-- FLOATING SQUARE ACTION BUTTON -->
-  <button type="button" class="fab-square" id="openModalBtn" aria-label="Tambah tugas">+</button>
-
-  <!-- MODAL TAMBAH / EDIT -->
-  <div class="overlay" id="modalOverlay" aria-hidden="true">
-    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-      <div class="modal-head">
-        <h2 id="modalTitle">TUGAS BARU</h2>
-        <button type="button" class="close-btn" id="closeModalBtn" aria-label="Tutup">×</button>
-      </div>
-      <form id="taskForm">
-        <input type="hidden" id="editId" />
-        <label class="field">
-          <span>JUDUL TUGAS</span>
-          <input type="text" id="titleInput" placeholder="Contoh: Kirim laporan harian" required />
-        </label>
-
-        <div class="row-2">
-          <label class="field">
-            <span>KATEGORI</span>
-            <select id="catInput">
-              <option>Kerja</option>
-              <option>Rumah</option>
-              <option>Pribadi</option>
-              <option>Belanja</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>PRIORITAS</span>
-            <select id="prioInput">
-              <option value="normal">Normal</option>
-              <option value="urgent">Urgent</option>
-              <option value="low">Santai</option>
-            </select>
-          </label>
-        </div>
-
-        <label class="field">
-          <span>TENGGAT (OPSIONAL)</span>
-          <input type="date" id="dueInput" />
-        </label>
-
-        <label class="field">
-          <span>CATATAN</span>
-          <input type="text" id="noteInput" placeholder="Detail singkat, link, atau lokasi..." />
-        </label>
-
-        <button type="submit" class="submit-btn" id="submitBtn">SIMPAN TUGAS</button>
-      </form>
     </div>
   </div>
 
