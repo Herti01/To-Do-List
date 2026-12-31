@@ -1,8 +1,8 @@
 {
-  "name": "TASK.01 Swiss To-Do",
-  "short_name": "TASK.01",
+  "name": "Pathum To-Do",
+  "short_name": "To-Do",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#fbfbf9",
-  "theme_color": "#fbfbf9"
+  "background_color": "#5f3df2",
+  "theme_color": "#5f3df2"
 }
