@@ -1,45 +1,40 @@
 (() => {
-  const CATS = ['Semua', 'Kerja', 'Rumah', 'Pribadi', 'Belanja'];
-  const TITLES = { tasks: 'TUGAS', schedule: 'JADWAL', data: 'DATA' };
+  const ICONS = [
+    { glyph: '📊', color: '#6342f5' },
+    { glyph: '🎧', color: '#f59e0b' },
+    { glyph: '✉️', color: '#10b981' },
+    { glyph: '🧾', color: '#2563eb' },
+    { glyph: '📁', color: '#ec4899' },
+    { glyph: '✏️', color: '#eab308' },
+    { glyph: '🍎', color: '#f97316' }
+  ];
 
-  let statusFilter = 'all';
-  let catFilter = 'Semua';
-  let query = '';
+  let selectedDay = new Date().getDate();
+  let selectedIconIdx = 0;
 
   const els = {
-    todayDate: document.getElementById('todayDate'),
-    pageTitle: document.getElementById('pageTitle'),
-    openCountBadge: document.getElementById('openCountBadge'),
-    donePctText: document.getElementById('donePctText'),
-    urgentCountText: document.getElementById('urgentCountText'),
-    overdueCountText: document.getElementById('overdueCountText'),
-    progressBar: document.getElementById('progressBar'),
-    searchInput: document.getElementById('searchInput'),
-    categoryStrip: document.getElementById('categoryStrip'),
+    clockText: document.getElementById('clockText'),
+    openBadge: document.getElementById('openBadge'),
+    userName: document.getElementById('userName'),
+    heroSub: document.getElementById('heroSub'),
+    screenList: document.getElementById('screen-list'),
+    screenCreate: document.getElementById('screen-create'),
+    goCreateBtn: document.getElementById('goCreateBtn'),
+    goListBtn: document.getElementById('goListBtn'),
     taskList: document.getElementById('taskList'),
-    upcomingCount: document.getElementById('upcomingCount'),
-    upcomingList: document.getElementById('upcomingList'),
-    categoryStats: document.getElementById('categoryStats'),
-    modalOverlay: document.getElementById('modalOverlay'),
-    modalTitle: document.getElementById('modalTitle'),
-    openModalBtn: document.getElementById('openModalBtn'),
-    closeModalBtn: document.getElementById('closeModalBtn'),
-    taskForm: document.getElementById('taskForm'),
+    createForm: document.getElementById('createForm'),
     editId: document.getElementById('editId'),
-    titleInput: document.getElementById('titleInput'),
-    catInput: document.getElementById('catInput'),
-    prioInput: document.getElementById('prioInput'),
-    dueInput: document.getElementById('dueInput'),
-    noteInput: document.getElementById('noteInput'),
+    taskTitle: document.getElementById('taskTitle'),
+    taskSubject: document.getElementById('taskSubject'),
+    calMonthLabel: document.getElementById('calMonthLabel'),
+    calendarGrid: document.getElementById('calendarGrid'),
+    iconPicker: document.getElementById('iconPicker'),
+    saveTaskBtn: document.getElementById('saveTaskBtn'),
     exportCsvBtn: document.getElementById('exportCsvBtn'),
-    backupJsonBtn: document.getElementById('backupJsonBtn'),
-    importJsonBtn: document.getElementById('importJsonBtn'),
-    importFileInput: document.getElementById('importFileInput'),
     clearDoneBtn: document.getElementById('clearDoneBtn'),
     toast: document.getElementById('toast')
   };
 
-  const todayISO = () => new Date().toISOString().slice(0, 10);
   const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[c]));
@@ -51,241 +46,183 @@
     showToast._t = setTimeout(() => els.toast.classList.remove('show'), 1700);
   }
 
-  function openModal(task) {
-    if (task) {
-      els.modalTitle.textContent = 'EDIT TUGAS';
-      els.editId.value = String(task.id);
-      els.titleInput.value = task.title;
-      els.catInput.value = task.category;
-      els.prioInput.value = task.priority;
-      els.dueInput.value = task.due || '';
-      els.noteInput.value = task.note || '';
+  function showScreen(name) {
+    els.screenList.classList.toggle('active', name === 'list');
+    els.screenCreate.classList.toggle('active', name === 'create');
+    if (name === 'create') {
+      renderCalendar();
+      renderIconPicker();
+      setTimeout(() => els.taskTitle.focus(), 50);
     } else {
-      els.modalTitle.textContent = 'TUGAS BARU';
-      els.taskForm.reset();
-      els.editId.value = '';
+      renderList();
     }
-    els.modalOverlay.classList.add('open');
-    els.modalOverlay.setAttribute('aria-hidden', 'false');
-    setTimeout(() => els.titleInput.focus(), 60);
   }
 
-  function closeModal() {
-    els.modalOverlay.classList.remove('open');
-    els.modalOverlay.setAttribute('aria-hidden', 'true');
+  function renderClockAndHeader() {
+    const now = new Date();
+    els.clockText.textContent = now.toTimeString().slice(0, 5);
+    els.userName.textContent = VioletStorage.loadName();
+    const dateStr = now.toLocaleDateString('en-US', { day: '2-digit', month: 'long', year: 'numeric' }).toUpperCase();
+    els.heroSub.textContent = `TODAY TASK TO DO · ${dateStr}`;
   }
 
-  function switchTab(tab) {
-    document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
-    document.querySelectorAll('.nav-btn[data-tab]').forEach((b) => b.classList.remove('active'));
-    document.getElementById(`view-${tab}`)?.classList.add('active');
-    document.querySelector(`.nav-btn[data-tab="${tab}"]`)?.classList.add('active');
-    els.pageTitle.textContent = TITLES[tab] || 'TUGAS';
-    render();
+  function renderCalendar() {
+    const now = new Date();
+    els.calMonthLabel.textContent = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const dows = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const totalCells = Math.min(28, daysInMonth);
+
+    let html = dows.map((d) => `<div class="cal-dow">${d}</div>`).join('');
+    for (let i = 1; i <= totalCells; i++) {
+      const sel = i === selectedDay ? 'selected' : '';
+      html += `<button type="button" class="cal-day ${sel}" data-day="${i}">${String(i).padStart(2, '0')}</button>`;
+    }
+    els.calendarGrid.innerHTML = html;
   }
 
-  function isOverdue(t) {
-    return !t.done && t.due && t.due < todayISO();
-  }
-
-  function render() {
-    els.todayDate.textContent = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }).toUpperCase();
-
-    const tasks = TaskStorage.load();
-    const open = tasks.filter((t) => !t.done);
-    const done = tasks.filter((t) => t.done);
-    const urgent = open.filter((t) => t.priority === 'urgent');
-    const overdue = tasks.filter(isOverdue);
-    const pct = tasks.length ? Math.round((done.length / tasks.length) * 100) : 0;
-
-    els.openCountBadge.textContent = String(open.length);
-    els.donePctText.textContent = `${pct}%`;
-    els.urgentCountText.textContent = String(urgent.length);
-    els.overdueCountText.textContent = String(overdue.length);
-    els.progressBar.style.width = `${pct}%`;
-
-    els.categoryStrip.innerHTML = CATS.map((c) =>
-      `<button type="button" class="cat-btn ${c === catFilter ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`
+  function renderIconPicker() {
+    els.iconPicker.innerHTML = ICONS.map((ic, idx) =>
+      `<button type="button" class="pick-btn ${idx === selectedIconIdx ? 'active' : ''}" data-idx="${idx}" style="background:${ic.color}">${ic.glyph}</button>`
     ).join('');
-
-    const q = query.trim().toLowerCase();
-    const prioRank = { urgent: 0, normal: 1, low: 2 };
-    const visible = tasks
-      .filter((t) => {
-        if (statusFilter === 'active') return !t.done;
-        if (statusFilter === 'urgent') return !t.done && t.priority === 'urgent';
-        if (statusFilter === 'done') return t.done;
-        return true;
-      })
-      .filter((t) => catFilter === 'Semua' || t.category === catFilter)
-      .filter((t) => !q || t.title.toLowerCase().includes(q) || (t.note || '').toLowerCase().includes(q))
-      .sort((a, b) => Number(a.done) - Number(b.done) || (prioRank[a.priority] ?? 1) - (prioRank[b.priority] ?? 1) || (a.due || '9999').localeCompare(b.due || '9999'));
-
-    els.taskList.innerHTML = visible.length
-      ? visible.map((t) => `
-          <article class="task-card ${esc(t.priority)} ${t.done ? 'done' : ''}">
-            <button type="button" class="chk-box" data-toggle="${t.id}" aria-label="Selesai">${t.done ? '✓' : ''}</button>
-            <div class="task-body">
-              <div class="task-title">${esc(t.title)}</div>
-              <div class="task-meta">
-                <span class="tag">${esc(t.category)}</span>
-                ${t.due ? `<span class="tag ${isOverdue(t) ? 'overdue' : ''}">${isOverdue(t) ? 'LEWAT ' : ''}${esc(t.due)}</span>` : ''}
-              </div>
-              ${t.note ? `<div class="task-note">${esc(t.note)}</div>` : ''}
-            </div>
-            <div class="task-actions">
-              <button type="button" class="mini-act" data-edit="${t.id}">EDIT</button>
-              <button type="button" class="mini-act del" data-del="${t.id}">DEL</button>
-            </div>
-          </article>
-        `).join('')
-      : '<div class="empty-box">Tidak ada tugas yang cocok. Ketuk + untuk menambah.</div>';
-
-    const upcoming = open.filter((t) => t.due).sort((a, b) => a.due.localeCompare(b.due));
-    els.upcomingCount.textContent = String(upcoming.length);
-    els.upcomingList.innerHTML = upcoming.length
-      ? upcoming.map((t) => `<div class="mini-row"><span>${esc(t.title)}</span><strong class="${isOverdue(t) ? 'text-red' : ''}">${esc(t.due)}</strong></div>`).join('')
-      : '<div class="info-copy">Belum ada tugas dengan tenggat waktu.</div>';
-
-    els.categoryStats.innerHTML = CATS.slice(1).map((cat) => {
-      const total = tasks.filter((t) => t.category === cat).length;
-      const share = tasks.length ? Math.round((total / tasks.length) * 100) : 0;
-      return `
-        <div>
-          <div class="bar-label"><span>${esc(cat)}</span><span>${total} tugas</span></div>
-          <div class="progress-rail"><div class="progress-bar" style="width:${share}%"></div></div>
-        </div>
-      `;
-    }).join('');
   }
 
-  document.querySelectorAll('.nav-btn[data-tab]').forEach((b) => {
-    b.addEventListener('click', () => switchTab(b.dataset.tab));
+  function renderList() {
+    const tasks = VioletStorage.loadTasks();
+    const open = tasks.filter((t) => !t.done).length;
+    els.openBadge.textContent = `${open} left`;
+
+    if (!tasks.length) {
+      els.taskList.innerHTML = '<div class="empty-state">Belum ada tugas. Klik CREATE TO DO LIST.</div>';
+      return;
+    }
+
+    els.taskList.innerHTML = tasks.map((t) => `
+      <div class="task-row ${t.done ? 'done' : ''} ${t.highlight ? 'highlight' : ''}">
+        <div class="task-ico" style="background:${esc(t.color || '#6342f5')}">${esc(t.icon || '📌')}</div>
+        <div class="task-info">
+          <div class="task-name">${esc(t.title)}</div>
+          <div class="task-sub">${esc(t.subject || `Day ${t.day || ''}`)}</div>
+        </div>
+        <div class="task-actions-inline">
+          <button type="button" class="edit-tiny" data-edit="${t.id}">Edit</button>
+          <button type="button" class="radio-chk" data-toggle="${t.id}" aria-label="Selesai">${t.done ? '✓' : ''}</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  els.goCreateBtn.addEventListener('click', () => {
+    els.editId.value = '';
+    els.createForm.reset();
+    els.saveTaskBtn.textContent = 'SAVE TASK';
+    showScreen('create');
   });
 
-  document.querySelectorAll('.ftab').forEach((b) => {
-    b.addEventListener('click', () => {
-      document.querySelectorAll('.ftab').forEach((x) => x.classList.remove('active'));
-      b.classList.add('active');
-      statusFilter = b.dataset.filter;
-      render();
-    });
+  els.goListBtn.addEventListener('click', () => showScreen('list'));
+
+  els.userName.addEventListener('click', () => {
+    const next = prompt('Ganti nama di header:', VioletStorage.loadName());
+    if (next && next.trim()) {
+      VioletStorage.saveName(next.trim());
+      renderClockAndHeader();
+      showToast('Nama diperbarui');
+    }
   });
 
-  els.categoryStrip.addEventListener('click', (e) => {
-    const btn = e.target.closest('.cat-btn');
+  els.calendarGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('.cal-day');
     if (!btn) return;
-    catFilter = btn.dataset.cat;
-    render();
+    selectedDay = Number(btn.dataset.day);
+    renderCalendar();
   });
 
-  els.searchInput.addEventListener('input', (e) => {
-    query = e.target.value;
-    render();
+  els.iconPicker.addEventListener('click', (e) => {
+    const btn = e.target.closest('.pick-btn');
+    if (!btn) return;
+    selectedIconIdx = Number(btn.dataset.idx);
+    renderIconPicker();
   });
 
-  els.openModalBtn.addEventListener('click', () => openModal(null));
-  els.closeModalBtn.addEventListener('click', closeModal);
-  els.modalOverlay.addEventListener('click', (e) => { if (e.target === els.modalOverlay) closeModal(); });
-
-  els.taskForm.addEventListener('submit', (e) => {
+  els.createForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const title = els.titleInput.value.trim();
+    const title = els.taskTitle.value.trim();
     if (!title) return;
 
-    const tasks = TaskStorage.load();
+    const ic = ICONS[selectedIconIdx] || ICONS[0];
+    const tasks = VioletStorage.loadTasks();
     const idVal = els.editId.value;
-    const payload = {
-      title,
-      category: els.catInput.value,
-      priority: els.prioInput.value,
-      due: els.dueInput.value,
-      note: els.noteInput.value.trim()
-    };
 
     if (idVal) {
       const id = Number(idVal);
-      TaskStorage.save(tasks.map((t) => (t.id === id ? { ...t, ...payload } : t)));
-      showToast('Tugas diperbarui');
+      VioletStorage.saveTasks(tasks.map((t) => (t.id === id
+        ? { ...t, title, subject: els.taskSubject.value.trim(), day: selectedDay, icon: ic.glyph, color: ic.color }
+        : t
+      )));
+      showToast('Task diperbarui');
     } else {
-      tasks.unshift({ id: Date.now(), ...payload, done: false });
-      TaskStorage.save(tasks);
-      showToast('Tugas ditambahkan');
+      tasks.unshift({
+        id: Date.now(),
+        title,
+        subject: els.taskSubject.value.trim() || `Day ${selectedDay}`,
+        day: selectedDay,
+        icon: ic.glyph,
+        color: ic.color,
+        done: false,
+        highlight: false
+      });
+      VioletStorage.saveTasks(tasks);
+      showToast('Task ditambahkan');
     }
 
-    closeModal();
-    switchTab('tasks');
+    showScreen('list');
   });
 
   els.taskList.addEventListener('click', (e) => {
     const tog = e.target.closest('[data-toggle]');
     if (tog) {
       const id = Number(tog.dataset.toggle);
-      TaskStorage.save(TaskStorage.load().map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
-      render();
+      VioletStorage.saveTasks(VioletStorage.loadTasks().map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
+      renderList();
       return;
     }
+
     const ed = e.target.closest('[data-edit]');
     if (ed) {
       const id = Number(ed.dataset.edit);
-      const found = TaskStorage.load().find((t) => t.id === id);
-      if (found) openModal(found);
-      return;
-    }
-    const del = e.target.closest('[data-del]');
-    if (del) {
-      const id = Number(del.dataset.del);
-      TaskStorage.save(TaskStorage.load().filter((t) => t.id !== id));
-      render();
-      showToast('Tugas dihapus');
+      const item = VioletStorage.loadTasks().find((t) => t.id === id);
+      if (!item) return;
+      els.editId.value = String(item.id);
+      els.taskTitle.value = item.title;
+      els.taskSubject.value = item.subject || '';
+      selectedDay = item.day || selectedDay;
+      const foundIdx = ICONS.findIndex((x) => x.glyph === item.icon);
+      selectedIconIdx = foundIdx >= 0 ? foundIdx : 0;
+      els.saveTaskBtn.textContent = 'UPDATE TASK';
+      showScreen('create');
     }
   });
 
   els.clearDoneBtn.addEventListener('click', () => {
-    TaskStorage.save(TaskStorage.load().filter((t) => !t.done));
-    render();
-    showToast('Tugas selesai dibersihkan');
+    VioletStorage.saveTasks(VioletStorage.loadTasks().filter((t) => !t.done));
+    renderList();
+    showToast('Task selesai dihapus');
   });
 
   els.exportCsvBtn.addEventListener('click', () => {
-    const tasks = TaskStorage.load();
-    const lines = ['Status,Judul,Kategori,Prioritas,Tenggat,Catatan', ...tasks.map((t) =>
-      [t.done ? 'Selesai' : 'Aktif', t.title, t.category, t.priority, t.due, t.note]
-        .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')
+    const tasks = VioletStorage.loadTasks();
+    const lines = ['Status,Task,Subject,Day', ...tasks.map((t) =>
+      [t.done ? 'Done' : 'Open', t.title, t.subject, t.day].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')
     )];
     const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'todo_list.csv';
+    a.download = 'violet_todo.csv';
     a.click();
     showToast('CSV diunduh');
   });
 
-  els.backupJsonBtn.addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(TaskStorage.load(), null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'backup_todo.json';
-    a.click();
-    showToast('Backup JSON diunduh');
-  });
-
-  els.importJsonBtn.addEventListener('click', () => els.importFileInput.click());
-  els.importFileInput.addEventListener('change', async (e) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    try {
-      const parsed = JSON.parse(await f.text());
-      if (!Array.isArray(parsed)) throw new Error();
-      TaskStorage.save(parsed);
-      render();
-      showToast('Backup berhasil di-restore');
-    } catch {
-      showToast('File JSON tidak valid');
-    } finally {
-      e.target.value = '';
-    }
-  });
-
-  render();
+  renderClockAndHeader();
+  setInterval(renderClockAndHeader, 30000);
+  renderList();
 })();
